@@ -1,0 +1,1941 @@
+#include<iostream>
+#include<fstream>
+#include<string>
+#include<filesystem>
+#include<vector>
+#include<cstdint>
+
+namespace fs = std::filesystem;
+using namespace std;
+
+vector<int> schema;
+enum class STATUS{
+   DB_CREATED, DB_CREATION_FAILED, DB_DONT_EXIST, DB_CORRUPTED, DB_OPENED,
+   CLUTTER_CREATED, CLUTTER_DONT_EXIST, CLUTTER_CORRUPTED, CLUTTER_CREATION_FAILED,ERROR_CREATING_CLUTTER, CLUTTER_CREATED, CLUTTER_OPENED,
+   NODE_CREATED, NODE_DOESNT_EXIST, NODE_CORRUPTED, NODE_CREATION_FAILED,
+   TRANSACTION_SUCESS, TRANSACTION_PENDING, TRANSACTION_FAILED_AND_RESTORED,
+
+   SCHEMA_ERROR,
+
+   CONFIG_NOT_FOUND, CONFIG_CORRUPTED, CONFIG_BLOATED,
+   INVALID_SYNTAX, HYPOTHETICAL,//exception for uncaught error
+
+   //temp errors
+   SCHEMA_ALREADY_CREATED,
+
+};
+
+//future would have dates and string
+enum class TYPES{
+    INT, INT_REQ, FLOAT, FLOAT_REQ, BOOLEAN, BOOLEAN_REQ, CHAR, CHAR_REQ, COUNTER, //(counter is auto incremented index) 
+    INT_INDEX, FLOAT_INDEX, //indexes are required by default and boolean and char cant be indexes)
+    /*CONDITIONS*/
+    TRUE, FALSE, //or 0 / 1
+    GREATER_THAN, LESS_THAN, GREATER_THAN_EQUALTO, LESS_THAN_EQUALTO, EQUALTO, NOT_EQUALTO //EQUALTO = 1, NOT_EQUALTO = 0
+};
+
+
+
+class Assemblage{
+    private : 
+      fs::path parentDir = "ASSEMBLAGE";
+      fs::path db_path;
+       uint16_t offset;
+       string cluster_name; // collection
+       string db_name;
+       STATUS status; //keeps track of currrent status of any function run in DB
+
+    public :
+
+    Assemblage(const string& dbName, bool status) : db_name(dbName), db_path(parentDir / dbName) // Initialize childDir here
+    {
+        if (status) {  //create and open it
+            fs::create_directories(db_path); // make master config file as logs.log whihc logs every query ran
+            cout<<"DB_CREATED";
+        }else if(!status){ // just open it
+            fs::path config_path = db_path/"config.cfg";
+           if(fs::exists(db_path) && fs::is_directory(db_path) && fs::exists(config_path) && fs::is_regular_file(config_path)) cout<<"DB_OPENED"<<endl;
+           else {cout<<"config or database dont exist"<<endl;}
+           this->db_name = "";
+        }
+        
+    }
+
+    Assemblage* clutter(const string cluster_name, int status){
+          this->cluster_name = this->cluster_name;
+ 
+          if(status){ 
+            ofstream out(fs::path(db_path)/cluster_name); 
+            if(out.is_open())  status = STATUS::CLUTTER_CREATED;
+            else               status = STATUS::ERROR_CREATING_CLUTTER;
+
+            return this;
+        }
+
+        if(!status){
+
+            for (const auto& entry : fs::directory_iterator(fs::path(db_name)/cluster_name)) {
+            if (entry.is_regular_file()) {
+                if (entry.path().filename().string() == cluster_name) {status = STATUS::CLUTTER_OPENED;  return this; }
+            }
+        }
+        
+
+        }
+    };
+
+    void Open(const string& assemblage){
+        this->assemblage = assemblage;
+         
+        string fullPath = "MASTER/" + string(dbName) + assemblage;
+        ifstream config(fullPath);
+
+        string type;
+
+          // Read line-by-line until the end of the file
+    while (getline(config, type)) {
+        if(type ==)
+    }
+    }
+
+};
+int main(){
+
+
+    // manually create everything, dont make them off the rack
+    Assemblage db("Database", 0);  // will open the database
+    Assemblage db("Database", 1);  // will create the database(will return pointer to object for chaining) but it cant since constructor
+    db.clutter("bioData", 1); // 1 will create cluster, 0 will open it only
+   // db.open("bioData"); // will load the config file of bioData into memory clutter->open->schema_once, no need since 0,1 in clutter() already handles this
+    /*above all statements will return pointers for chaining*/
+
+   STATUS res = db.schema_once({TYPES::INT_INDEX, TYPES :: BOOLEAN_REQ}, {"age, alive"}); // create schema once and forget
+   cout<<parse(res)<<endl; // will print detailed status using parse (parse(res, 0)) // optional codes for further details
+
+   //maintain order for now or just keep it in order-predefined-strict like before
+   db.create({"alive", "age"}, {{1, 16}});
+  res = db.create({"alive", age}, {{0,99}, {0,101}, {1,26}, {1,56} ,{0,12}});  // will create multiple nodes at once
+  //                                                data type : pair (enum, dataType)
+  Node* nd = db.read({"alive", "age"},{TYPES::TRUE, (TYPES::GREATER_THAN, 90)})->till(1)->order(1)->update({"age"},{10})  //1 for ascending, 0 for descending , ->one() for only one node, till(1) is same as one(), ->delete() deletes all of those, ->update() will update in that place
+  
+  //nd->delete(); // will deleet all found records
+  cout<<parse(nd, 1); // parse provides options fro formatting (future scalable) (1 gives status, 0 gives no status)
+  cout<<nd; //using operator overloading
+
+    ofstream height("./DATABASE/bioData/name.bin", ios::binary);
+    return 0;
+}
+
+
+
+/*querries : te first function to call of class must be called with the object itself, not by the pointer ig, so is it possible , class obj; obj.finc1()->func2()?*/
+
+
+2nd :
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <filesystem>
+#include <cstdint>
+#include <variant> // for parse() function as it can accept Node* and Assemblage*
+
+namespace fs = std::filesystem;
+using namespace std;
+
+enum class STATUS
+{
+    DB_CREATED,
+    DB_CREATION_FAILED,
+    DB_DONT_EXIST,
+    DB_CORRUPTED,
+    DB_OPENED,
+
+    CLUTTER_CREATED,
+    CLUTTER_DONT_EXIST,
+    CLUTTER_CORRUPTED,
+    CLUTTER_CREATION_FAILED,
+    ERROR_CREATING_CLUTTER,
+    ERROR_OPENING_CLUTTER,
+    CLUTTER_OPENED,
+
+    NODE_CREATED,
+    NODE_DOESNT_EXIST,
+    NODE_CORRUPTED,
+    NODE_CREATION_FAILED,
+
+    TRANSACTION_SUCESS,
+    TRANSACTION_PENDING,
+    TRANSACTION_FAILED_AND_RESTORED,
+
+    SCHEMA_TYPER_ERROR,
+    SCHEMA_MISSING,
+    SCHEMA_MISMATCHED,
+    SCHEMA_FIELDS_MISMATCH,
+
+    CONFIG_NOT_FOUND,
+    CONFIG_CORRUPTED,
+    CONFIG_BLOATED,
+    ERROR_CREATING_MASTERCONFIG,
+    MASTER_CONFIG_CREATED_SUCESSFULLY,
+    INVALID_SYNTAX,
+    HYPOTHETICAL, // exception for uncaught error
+
+    // temp errors
+    SCHEMA_ALREADY_CREATED,
+
+};
+
+// future would have dates and string
+enum class TYPES
+{
+    INT,
+    INT_REQ,
+    FLOAT,
+    FLOAT_REQ,
+    BOOLEAN,
+    BOOLEAN_REQ,
+    CHAR,
+    CHAR_REQ,
+
+    COUNTER, //(counter is auto incremented index)
+
+    INT_INDEX,
+    FLOAT_INDEX, // indexes are required by default and boolean and char cant be indexes)
+
+    /*CONDITIONS*/
+    TRUE,
+    FALSE, // or 0 / 1
+    GREATER_THAN,
+    LESS_THAN,
+    GREATER_THAN_EQUALTO,
+    LESS_THAN_EQUALTO,
+    EQUALTO,
+    NOT_EQUALTO // EQUALTO = 1, NOT_EQUALTO = 0
+};
+
+class Node
+{
+}; // forward declaration
+class Assemblage; // forward declaration
+
+using dualPointor = variant<Assemblage *, Node *>;
+
+class Assemblage
+{
+private:
+    fs::path parentDir = "D:/C++ projects/ASSEMBLAGE";
+    fs::path db_path;
+    uint16_t offset;
+    string clutter_name; // collection
+    string db_name;
+    STATUS status; // keeps track of currrent status of any function run in DB
+    bool err_lck = false;
+
+    // temporary datartypes
+
+public:
+    Assemblage(const string &dbName, int action) : db_name(dbName), db_path(parentDir / dbName)
+    {
+        if (action == 1)
+        {
+            // Automatically uses the correct relative/absolute path of your project
+            fs::create_directories(db_path);
+
+            cout << "DB_CREATED";
+        }
+        else if (action == 0)
+        { // just open it
+            fs::path config_path = db_path / "config.cfg";
+            if (fs::exists(db_path) && fs::is_directory(db_path) && fs::exists(config_path) && fs::is_regular_file(config_path))
+                cout << "DB_OPENED" << endl;
+            else
+            {
+                cout << "config or database dont exist" << endl;
+            }
+            this->db_name = "";
+        }
+    }
+
+    Assemblage *clutter(const string clutter_name, int action)
+    {
+        this->clutter_name = clutter_name;
+
+        if (action == 1)
+        {
+            ofstream out("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name);
+            if (out.is_open())
+                {status = STATUS :: CLUTTER_CREATED;
+                cout<<"clutter created\n";}
+            else
+            {
+                status = STATUS :: ERROR_CREATING_CLUTTER;
+                cout<<"error creating clutter";
+                err_lck = true; // error lock prevents further querry
+            }
+
+            return this;
+        }
+
+        else if (action == 0)
+        {
+
+            for (const auto &entry : fs::directory_iterator(fs::path(db_name) / clutter_name))
+            {
+                if (entry.is_regular_file())
+                {
+                    if (entry.path().filename().string() == clutter_name)
+                    {
+                        status = STATUS :: CLUTTER_OPENED;
+                        return this;
+                    }
+                    status = STATUS :: CLUTTER_DONT_EXIST;
+                    err_lck = true;
+                }
+            }
+        }
+        return this;
+    };
+
+    static void parse(dualPointor ptr, uint8_t action = 0)
+    { // action defines which level of complexity/detail you want in response, later we will be using enum for ease
+        if (holds_alternative<Assemblage *>(ptr))
+        {
+        }
+        else if (holds_alternative<Node *>(ptr))
+        {
+        }
+    }
+
+    STATUS schema_once(const vector<TYPES> &fieldTypes, const vector<string> &fields)
+    {
+
+        int temp_bitsmap[fieldTypes.size()];
+        string temp_fieldsMap[fields.size()];
+       
+        // cout<<fieldTypes.size()<<endl;  // for debugging
+        // cout<<fields.size()<<endl;
+
+        if (fieldTypes.size() != fields.size())
+        {
+            this->status = STATUS::SCHEMA_MISMATCHED;
+            err_lck = true;
+            return this->status;
+        }
+        for(int itr = 0; itr< fieldTypes.size(); itr++)
+        {
+            switch (fieldTypes[itr])
+            {
+            case TYPES ::INT:
+            {
+                offset += 04;
+
+                temp_bitsmap[itr] = 4;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            case TYPES ::FLOAT:
+            {
+                offset += 32;
+                temp_bitsmap[itr] = 32;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            case TYPES ::CHAR:
+            case TYPES ::BOOLEAN:
+            {
+                offset += 01;
+                temp_bitsmap[itr] = 1;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            // rest of the cases are pendig to be handled
+            default:
+            {
+                err_lck = true;
+                status = STATUS ::SCHEMA_TYPER_ERROR;
+                cout<<"\ninvalid datatype"<<endl;
+                return this->status;
+                break;
+            }
+            }
+        }
+        // Loop through and print both arrays
+    for (int i = 0; i < 2; ++i) {
+        cout << temp_fieldsMap[i] << " : " << temp_bitsmap[i] << endl;
+    }
+
+        auto createMasterConfig = [&temp_bitsmap, &temp_fieldsMap, this](){
+            string path = "D:/C++ projects/Assemblage/" + db_name + "/m-config.bin";
+            ofstream mconfig(path, ios::binary);
+            if(mconfig.is_open()){
+             
+              int size_array = sizeof(temp_bitsmap)/4; //both have same size guarranted
+              mconfig.write(reinterpret_cast<char*>(&size_array), sizeof(size_array)); //index length
+              mconfig.write(reinterpret_cast<char*>(temp_bitsmap), sizeof(temp_bitsmap));
+              mconfig.write(reinterpret_cast<char*>(temp_fieldsMap), sizeof(temp_fieldsMap));
+              mconfig.close();
+             cout << "Array written successfully!" << endl;
+             status = STATUS :: MASTER_CONFIG_CREATED_SUCESSFULLY;
+            }
+            else{
+               status = STATUS :: ERROR_CREATING_MASTERCONFIG;
+               cout<<"\n error creating master config"<<endl;
+            }
+           
+        };
+createMasterConfig();
+        return this->status;
+    }
+
+
+};
+int main()
+{
+
+    // manually create everything, dont make them off the rack
+    Assemblage db("Database", 1); // will open the database
+                                  //  Assemblage db("Database", 1); // will create the database(will return pointer to object for chaining) but it cant since constructor
+    db.clutter("bioData", 1);     // 1 will create cluster, 0 will open it only
+    // db.open("bioData"); // will load the config file of bioData into memory clutter->open->schema_once, no need since 0,1 in clutter() already handles this
+    /*above all statements will return pointers for chaining*/
+
+    STATUS res = db.schema_once({TYPES::INT, TYPES::FLOAT}, {"age", "alive"}); // create schema once and forget
+    //  cout << parse(res) << endl;                                                           // will print detailed status using parse (parse(res, 0)) // optional codes for further details
+
+    // // maintain order for now or just keep it in order-predefined-strict like before
+    // db.create({"alive", "age"}, {{1, 16}});
+    // res = db.create({"alive", age}, {{0, 99}, {0, 101}, {1, 26}, {1, 56}, {0, 12}}); // will create multiple nodes at once
+    // //                                                data type : pair (enum, dataType)
+    // Node *nd = db.read({"alive", "age"}, {TYPES::TRUE, (TYPES::GREATER_THAN, 90)})->till(1)->order(1)->update({"age"}, {10}) // 1 for ascending, 0 for descending , ->one() for only one node, till(1) is same as one(), ->delete() deletes all of those, ->update() will update in that place
+
+    //            // nd->delete(); // will deleet all found records
+    //            cout
+    //            << parse(nd, 1); // parse provides options fro formatting (future scalable) (1 gives status, 0 gives no status)
+    // cout << nd;                 // using operator overloading
+
+    // ofstream height("./DATABASE/bioData/name.bin", ios::binary);
+    return 0;
+}
+
+/*querries : te first function to call of class must be called with the object itself, not by the pointer ig, so is it possible , class obj; obj.finc1()->func2()?*/
+
+3rd : #include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <filesystem>
+#include <cstdint>
+#include <variant> // for parse() function as it can accept Node* and Assemblage*
+
+namespace fs = std::filesystem;
+using namespace std;
+
+enum class STATUS
+{
+    DB_CREATED,
+    DB_CREATION_FAILED,
+    DB_DONT_EXIST,
+    DB_CORRUPTED,
+    DB_OPENED,
+    DB_ALREADY_EXIST,
+
+    CLUTTER_CREATED,
+    CLUTTER_DONT_EXIST,
+    CLUTTER_CORRUPTED,
+    CLUTTER_CREATION_FAILED,
+    ERROR_CREATING_CLUTTER,
+    ERROR_OPENING_CLUTTER,
+    CLUTTER_OPENED,
+    CLUTTER_ALREADY_EXIST,
+
+    NODE_CREATED,
+    NODE_DOESNT_EXIST,
+    NODE_CORRUPTED,
+    NODE_CREATION_FAILED,
+
+    TRANSACTION_SUCESS,
+    TRANSACTION_PENDING,
+    TRANSACTION_FAILED_AND_RESTORED,
+
+    SCHEMA_TYPER_ERROR,
+    SCHEMA_MISSING,
+    SCHEMA_MISMATCHED,
+    SCHEMA_FIELDS_MISMATCH,
+
+    CONFIG_NOT_FOUND,
+    CONFIG_CORRUPTED,
+    CONFIG_BLOATED,
+    ERROR_CREATING_MASTERCONFIG,
+    MASTER_CONFIG_CREATED_SUCESSFULLY,
+    ERROR_OPENING_MASTERCONFIG,
+    MASTER_CONFIG_OPENED,
+    INVALID_SYNTAX,
+    HYPOTHETICAL, // exception for uncaught error
+
+    // temp errors
+    SCHEMA_ALREADY_CREATED,
+
+};
+
+// future would have dates and string
+enum class TYPES
+{
+    INT,
+    INT_REQ,
+    FLOAT,
+    FLOAT_REQ,
+    BOOLEAN,
+    BOOLEAN_REQ,
+    CHAR,
+    CHAR_REQ,
+
+    COUNTER, //(counter is auto incremented index)
+
+    INT_INDEX,
+    FLOAT_INDEX, // indexes are required by default and boolean and char cant be indexes)
+
+    /*CONDITIONS*/
+    TRUE,
+    FALSE, // or 0 / 1
+    GREATER_THAN,
+    LESS_THAN,
+    GREATER_THAN_EQUALTO,
+    LESS_THAN_EQUALTO,
+    EQUALTO,
+    NOT_EQUALTO // EQUALTO = 1, NOT_EQUALTO = 0
+};
+
+class Node
+{
+}; // forward declaration
+class Assemblage; // forward declaration
+
+using dualPointor = variant<Assemblage *, Node *>;
+
+class Assemblage
+{
+private:
+    fs::path parentDir = "D:/C++ projects/ASSEMBLAGE";
+    fs::path db_path;
+    uint16_t offset;
+    string clutter_name; // collection
+    string db_name;
+    STATUS status; // keeps track of currrent status of any function run in DB
+    bool err_lck = false;
+
+    // temporary datartypes
+
+public:
+    Assemblage(const string &dbName, int action) : db_name(dbName), db_path(parentDir / dbName)
+    {
+        if(err_lck){
+            cout<<"---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------"<<endl;
+            return;
+        }
+
+        if (action == 1)
+        {
+             //check-1 : check if clutter already exist
+            for (const auto &entry : fs::directory_iterator("D:/C++ projects/ASSEMBLAGE/"))
+            {
+                if (entry.path().filename().string() == db_name)
+                {
+                    err_lck = true;
+                    status = STATUS::DB_ALREADY_EXIST;
+                    cout<<"DATABASE ALREADY EXIST!"<<endl;
+                    return;
+                }
+            }
+            fs::create_directories(db_path);
+            cout << "database created"<<endl;
+        }
+        else if (action == 0)
+        { // just open it
+
+            if (fs::exists(db_path) && fs::is_directory(db_path))
+            {
+                status = STATUS ::DB_OPENED;
+                cout << "database opened" << endl;
+            }
+            else
+            {
+                err_lck = true;
+                status = STATUS ::DB_DONT_EXIST;
+                cout << "DATABASE DONT EXIST!" << endl;
+            }
+            this->db_name = "";
+        }
+    }
+
+    STATUS clutter(const string clutter_name, int action)
+    {
+        if(err_lck){
+            cout<<"---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------"<<endl;
+            return status;
+        }
+
+        this->clutter_name = clutter_name;
+
+        if (action == 1)
+        {
+            //check-1 : check if clutter already exist
+            fs::path db_path = fs::path("D:/C++ projects/ASSEMBLAGE") / db_name;
+            cout<<db_path <<endl;
+            for (const auto &entry : fs::directory_iterator("D:/C++ projects/ASSEMBLAGE/STOREF"))
+            {
+                if (entry.path().filename().string() == clutter_name)
+                {
+                    err_lck = true;
+                    status = STATUS::CLUTTER_ALREADY_EXIST;
+                    cout<<"CLUTTER ALREADY EXIST"<<endl;
+                    return status;
+                }
+            }
+
+            fs::create_directory("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name);
+            ofstream records("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/records.bin", ios::binary);
+            ofstream config("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin", ios::binary);
+            if (records.is_open() && config.is_open())
+            {
+                status = STATUS ::CLUTTER_CREATED;
+                cout << "clutter created"<<endl;
+                records.close();
+                config.close();
+            }
+            else
+            {
+                status = STATUS ::ERROR_CREATING_CLUTTER;
+                cout << "error creating clutter";
+                err_lck = true; // error lock prevents further querry
+            }
+
+            return status;
+        }
+
+        else if (action == 0)
+        {
+             
+            for (const auto &entry : fs::directory_iterator(fs::path(db_name) / clutter_name))
+            {
+                if (entry.is_regular_file())
+                {
+                    if (entry.path().filename().string() == clutter_name)
+                    {
+                        status = STATUS ::CLUTTER_OPENED;
+                        fs::path config_path = db_path / "config.bin";
+                        if (fs::exists(config_path) && fs::is_regular_file(config_path))
+                        {
+                            cout << "CLUTTER_OPENED" << endl;
+                            int size_array;
+
+                            ifstream config("D:/C++ projects/ASSEMBLAGE/" + db_name + "/m-config.bin", ios::binary);
+                            if (config.is_open())
+                            {
+
+                                int size_array;
+                                config.read(reinterpret_cast<char *>(&size_array), sizeof(int));
+
+                                vector<int> bitMap(size_array);
+                                vector<string> fieldsMap(size_array);
+
+                                // Read bitmap
+                                config.read(reinterpret_cast<char *>(bitMap.data()), size_array * sizeof(int));
+
+                                // Read strings properly
+                                for (int i = 0; i < size_array; ++i)
+                                {
+                                    int str_len;
+                                    config.read(reinterpret_cast<char *>(&str_len), sizeof(int)); // Read length
+
+                                    fieldsMap[i].resize(str_len);           // Reserve memory
+                                    config.read(&fieldsMap[i][0], str_len); // Read text bytes
+                                }
+
+                                // Loop through and print both arrays
+                                for (int i = 0; i < size_array; ++i)
+                                {
+                                    cout << fieldsMap[i] << " : " << bitMap[i] << endl;
+                                }
+                            }
+                            else
+                            {
+                                err_lck = true;
+                                status = STATUS ::ERROR_OPENING_MASTERCONFIG;
+                                cout << "eror openning master config" << endl;
+                            }
+                        }
+
+                        return status;
+                    }
+                    status = STATUS ::CLUTTER_DONT_EXIST;
+                    err_lck = true;
+                }
+            }
+        }
+        return status;
+    };
+
+    static void parse(dualPointor ptr, uint8_t action = 0)
+    { // action defines which level of complexity/detail you want in response, later we will be using enum for ease
+        if (holds_alternative<Assemblage *>(ptr))
+        {
+        }
+        else if (holds_alternative<Node *>(ptr))
+        {
+        }
+    }
+
+    STATUS schema_once(const vector<TYPES> &fieldTypes, const vector<string> &fields)
+    {
+
+        int temp_bitsmap[fieldTypes.size()];
+        string temp_fieldsMap[fields.size()];
+
+        // cout<<fieldTypes.size()<<endl;  // for debugging
+        // cout<<fields.size()<<endl;
+
+        if (fieldTypes.size() != fields.size())
+        {
+            this->status = STATUS::SCHEMA_MISMATCHED;
+            err_lck = true;
+            return this->status;
+        }
+        for (int itr = 0; itr < fieldTypes.size(); itr++)
+        {
+            switch (fieldTypes[itr])
+            {
+            case TYPES ::INT:
+            {
+                offset += 04;
+
+                temp_bitsmap[itr] = 4;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            case TYPES ::FLOAT:
+            {
+                offset += 32;
+                temp_bitsmap[itr] = 32;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            case TYPES ::CHAR:
+            case TYPES ::BOOLEAN:
+            {
+                offset += 01;
+                temp_bitsmap[itr] = 1;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            // rest of the cases are pendig to be handled
+            default:
+            {
+                err_lck = true;
+                status = STATUS ::SCHEMA_TYPER_ERROR;
+                cout << "\ninvalid datatype" << endl;
+                return this->status;
+                break;
+            }
+            }
+        }
+        // Loop through and print both arrays
+        for (int i = 0; i < 2; ++i)
+        {
+            cout << temp_fieldsMap[i] << " : " << temp_bitsmap[i] << endl;
+        }
+
+        auto createMasterConfig = [&temp_bitsmap, &temp_fieldsMap, this]()
+        {
+            string path = "D:/C++ projects/Assemblage/" + db_name + "/m-config.bin";
+            ofstream config(path, ios::binary);
+            if (config.is_open())
+            {
+
+                int size_array = sizeof(temp_bitsmap) / 4;                               // both have same size guarranted
+                config.write(reinterpret_cast<char *>(&size_array), sizeof(size_array)); // index length
+                config.write(reinterpret_cast<char *>(temp_bitsmap), sizeof(temp_bitsmap));
+
+                // Write string array properly (Length + Characters)
+                for (int i = 0; i < size_array; ++i)
+                {
+                    int str_len = temp_fieldsMap[i].size();
+                    config.write(reinterpret_cast<char *>(&str_len), sizeof(int)); // Write length
+                    config.write(temp_fieldsMap[i].data(), str_len);               // Write text bytes
+                }
+                config.close();
+                cout << "Array written successfully!" << endl;
+                status = STATUS ::MASTER_CONFIG_CREATED_SUCESSFULLY;
+            }
+            else
+            {
+                status = STATUS ::ERROR_CREATING_MASTERCONFIG;
+                cout << "\n error creating master config" << endl;
+            }
+        };
+        createMasterConfig();
+        return this->status;
+    }
+};
+int main()
+{
+
+    // manually create everything, dont make them off the rack
+    Assemblage db("STOREF", 0); // 1 will create the database, 0 will open and load it
+                                    //   Assemblage db("Database", 1); // will create the database(will return pointer to object for chaining) but it cant since constructor
+    db.clutter("sessions", 1);      // 1 will create cluster, 0 will open it only
+                                    // db.open("bioData"); // will load the config file of bioData into memory clutter->open->schema_once, no need since 0,1 in clutter() already handles this
+                                    /*above all statements will return pointers for chaining*/
+    db.clutter("sessions", 1);
+    db.clutter("results", 1);
+    // STATUS res = db.schema_once({TYPES::INT, TYPES::FLOAT}, {"age", "alive"}); // create schema once and forget
+    //    cout << parse(res) << endl;                                                           // will print detailed status using parse (parse(res, 0)) // optional codes for further details
+
+    // // maintain order for now or just keep it in order-predefined-strict like before
+    // db.create({"alive", "age"}, {{1, 16}});
+    // res = db.create({"alive", age}, {{0, 99}, {0, 101}, {1, 26}, {1, 56}, {0, 12}}); // will create multiple nodes at once
+    // //                                                data type : pair (enum, dataType)
+    // Node *nd = db.read({"alive", "age"}, {TYPES::TRUE, (TYPES::GREATER_THAN, 90)})->till(1)->order(1)->update({"age"}, {10}) // 1 for ascending, 0 for descending , ->one() for only one node, till(1) is same as one(), ->delete() deletes all of those, ->update() will update in that place
+
+    //            // nd->delete(); // will deleet all found records
+    //            cout
+    //            << parse(nd, 1); // parse provides options fro formatting (future scalable) (1 gives status, 0 gives no status)
+    // cout << nd;                 // using operator overloading
+
+    // ofstream height("./DATABASE/bioData/name.bin", ios::binary);
+    return 0;
+}
+
+/*querries : the first function to call of class must be called with the object itself, not by the pointer ig, so is it possible , class obj; obj.finc1()->func2()?*/
+
+
+4th : #include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <filesystem>
+#include <cstdint>
+#include <variant> // for parse() function as it can accept Node* and Assemblage*
+
+namespace fs = std::filesystem;
+using namespace std;
+
+enum class STATUS
+{
+    DB_CREATED,
+    DB_CREATION_FAILED,
+    DB_DONT_EXIST,
+    DB_CORRUPTED,
+    DB_OPENED,
+    DB_ALREADY_EXIST,
+
+    CLUTTER_CREATED,
+    CLUTTER_DONT_EXIST,
+    CLUTTER_CORRUPTED,
+    CLUTTER_CREATION_FAILED,
+    ERROR_CREATING_CLUTTER,
+    ERROR_OPENING_CLUTTER,
+    CLUTTER_OPENED,
+    CLUTTER_ALREADY_EXIST,
+
+    NODE_CREATED,
+    NODE_DOESNT_EXIST,
+    NODE_CORRUPTED,
+    NODE_CREATION_FAILED,
+
+    TRANSACTION_SUCESS,
+    TRANSACTION_PENDING,
+    TRANSACTION_FAILED_AND_RESTORED,
+
+    SCHEMA_TYPER_ERROR,
+    SCHEMA_MISSING,
+    SCHEMA_MISMATCHED,
+    SCHEMA_FIELDS_MISMATCH,
+
+    CONFIG_NOT_FOUND,
+    CONFIG_CORRUPTED,
+    CONFIG_BLOATED,
+    ERROR_CREATING_MASTERCONFIG,
+    MASTER_CONFIG_CREATED_SUCESSFULLY,
+    RECORDS_OPENED,
+    ERROR_OPENING_CONFIG,
+    MASTER_CONFIG_OPENED,
+    RECORDS_DONT_EXIST,
+
+    MOVED_TO_DB, // using '/' as clutter_name
+
+    INVALID_SYNTAX,
+    HYPOTHETICAL, // exception for uncaught error
+
+    // temp errors
+    SCHEMA_ALREADY_CREATED,
+
+};
+
+// future would have dates and string
+enum class TYPES
+{
+    INT,
+    INT_REQ,
+    FLOAT,
+    FLOAT_REQ,
+    BOOLEAN,
+    BOOLEAN_REQ,
+    CHAR,
+    CHAR_REQ,
+
+    COUNTER, //(counter is auto incremented index)
+
+    INT_INDEX,
+    FLOAT_INDEX, // indexes are required by default and boolean and char cant be indexes)
+
+    /*CONDITIONS*/
+    TRUE,
+    FALSE, // or 0 / 1
+    GREATER_THAN,
+    LESS_THAN,
+    GREATER_THAN_EQUALTO,
+    LESS_THAN_EQUALTO,
+    EQUALTO,
+    NOT_EQUALTO // EQUALTO = 1, NOT_EQUALTO = 0
+};
+
+class Node
+{
+}; // forward declaration
+class Assemblage; // forward declaration
+
+using dualPointor = variant<Assemblage *, Node *>;
+
+class Assemblage
+{
+private:
+    fs::path parentDir = "D:/C++ projects/ASSEMBLAGE";
+    fs::path db_path;
+    uint16_t offset;
+    string clutter_name; // collection
+    string db_name;
+    STATUS status; // keeps track of currrent status of any function run in DB
+    bool err_lck = false;
+
+    // temporary datartypes
+
+public:
+    Assemblage(const string &dbName, int action) : db_name(dbName), db_path(parentDir / dbName)
+    {
+        if (err_lck)
+        {
+            cout << "---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------" << endl;
+            return;
+        }
+
+        if (action == 1)
+        {
+            // check-1 : check if clutter already exist
+            for (const auto &entry : fs::directory_iterator("D:/C++ projects/ASSEMBLAGE/"))
+            {
+                if (entry.path().filename().string() == db_name)
+                {
+                    err_lck = true;
+                    status = STATUS::DB_ALREADY_EXIST;
+                    cout << "DATABASE ALREADY EXIST!" << endl;
+                    return;
+                }
+            }
+            fs::create_directories(db_path);
+            cout << "database created" << endl;
+        }
+        else if (action == 0)
+        { // just open it
+
+            if (fs::exists(db_path) && fs::is_directory(db_path))
+            {
+                status = STATUS ::DB_OPENED;
+                cout << "database opened" << endl;
+            }
+            else
+            {
+                err_lck = true;
+                status = STATUS ::DB_DONT_EXIST;
+                cout << "DATABASE DONT EXIST!" << endl;
+            }
+            // this->db_name = "";
+        }
+    }
+
+    Assemblage *clutter(const string clutter_name, int action)
+    {
+        if (err_lck)
+        {
+            cout << "---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------" << endl;
+            return this;
+        }
+
+        if (clutter_name == "/")
+        {
+            this->clutter_name = clutter_name;
+            status = STATUS ::MOVED_TO_DB;
+            cout << "moved to database" << endl;
+            return this;
+        }
+
+        if (action == 1 && clutter_name != "/")
+            ; // '/' cant be cluter name because its reserved for going bacl to database parent directory
+        {
+            // check-1 : check if clutter already exist
+            fs::path db_path = fs::path("D:/C++ projects/ASSEMBLAGE") / db_name;
+            cout << db_path << endl;
+            for (const auto &entry : fs::directory_iterator(db_path))
+            {
+                if (entry.path().filename().string() == clutter_name)
+                {
+                    err_lck = true;
+                    status = STATUS::CLUTTER_ALREADY_EXIST;
+                    cout << "CLUTTER ALREADY EXIST" << endl;
+                    return this;
+                }
+            }
+
+            fs::create_directory("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name);
+            ofstream records("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/records.bin", ios::binary);
+            ofstream config("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin", ios::binary);
+            if (records.is_open() && config.is_open())
+            {
+                uint8_t header = 0; // 0 means its brand new, and elligebale for schema creation
+                config.write(reinterpret_cast<char *>(&header), sizeof(int));
+
+                status = STATUS ::CLUTTER_CREATED;
+                cout << "clutter created" << endl;
+                records.close();
+                config.close();
+            }
+            else
+            {
+                status = STATUS ::ERROR_CREATING_CLUTTER;
+                cout << "error creating clutter";
+                err_lck = true; // error lock prevents further querry
+            }
+
+            return this;
+        }
+
+        else if (action == 0)
+        {
+            fs::path db_path = fs::path("D:/C++ projects/ASSEMBLAGE") / db_name;
+            for (const auto &entry : fs::directory_iterator(db_path))
+            {
+
+                if (entry.is_directory() && entry.path().filename().string() == clutter_name)
+                {
+                    status = STATUS ::CLUTTER_OPENED;
+                    cout << "CLUTTER_OPENED" << endl;
+
+                    fs::path config_path = db_path / clutter_name / "config.bin";
+                    fs::path records_path = db_path / clutter_name / "records.bin";
+
+                    if (fs::exists(records_path) && fs::is_regular_file(records_path))
+                    {
+                        status = STATUS ::RECORDS_OPENED;
+                        cout << "records opened" << endl;
+
+                        if (!fs::exists(config_path) || !fs::is_regular_file(config_path))
+                        {
+                            err_lck = true;
+                            status = STATUS ::CONFIG_NOT_FOUND;
+                            cout << "CONGIF_NOT_FOUND" << endl;
+                        }
+                        int size_array;
+
+                        ifstream config("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin", ios::binary);
+                        if (config.is_open())
+                        {
+
+                            int size_array;
+                            config.read(reinterpret_cast<char *>(&size_array), sizeof(int));
+
+                            vector<int> bitMap(size_array);
+                            vector<string> fieldsMap(size_array);
+
+                            // Read bitmap
+                            config.read(reinterpret_cast<char *>(bitMap.data()), size_array * sizeof(int));
+
+                            // Read strings properly
+                            for (int i = 0; i < size_array; ++i)
+                            {
+                                int str_len;
+                                config.read(reinterpret_cast<char *>(&str_len), sizeof(int)); // Read length
+
+                                fieldsMap[i].resize(str_len);           // Reserve memory
+                                config.read(&fieldsMap[i][0], str_len); // Read text bytes
+                            }
+
+                            // Loop through and print both arrays
+                            for (int i = 0; i < size_array; ++i)
+                            {
+                                cout << fieldsMap[i] << " : " << bitMap[i] << endl;
+                            }
+                        }
+                        else
+                        {
+                            err_lck = true;
+                            status = STATUS ::ERROR_OPENING_CONFIG;
+                            cout << "ERROR_OPENING_CONFIG!" << endl;
+                        }
+                    }
+                    else
+                    {
+                        err_lck = true;
+                        status = STATUS ::RECORDS_DONT_EXIST;
+                        cout << "RECORDS DONT EXIST!" << endl;
+                    }
+
+                    return this;
+                }
+            }
+            err_lck = true;
+            status = STATUS ::CLUTTER_DONT_EXIST;
+            cout << "CLUTTER_DONT_EXIST!" << endl;
+        }
+        return this;
+    };
+
+    static void parse(dualPointor ptr, uint8_t action = 0)
+    { // action defines which level of complexity/detail you want in response, later we will be using enum for ease
+        if (holds_alternative<Assemblage *>(ptr))
+        {
+        }
+        else if (holds_alternative<Node *>(ptr))
+        {
+        }
+    }
+
+    STATUS schema_once(const vector<TYPES> &fieldTypes, const vector<string> &fields)
+    {
+
+        int temp_bitsmap[fieldTypes.size()];
+        string temp_fieldsMap[fields.size()];
+
+        // cout<<fieldTypes.size()<<endl;  // for debugging
+        // cout<<fields.size()<<endl;
+
+        if (fieldTypes.size() != fields.size())
+        {
+            this->status = STATUS::SCHEMA_MISMATCHED;
+            err_lck = true;
+            return this->status;
+        }
+        for (int itr = 0; itr < fieldTypes.size(); itr++)
+        {
+            switch (fieldTypes[itr])
+            {
+            case TYPES ::INT:
+            {
+                offset += 04;
+
+                temp_bitsmap[itr] = 4;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            case TYPES ::FLOAT:
+            {
+                offset += 32;
+                temp_bitsmap[itr] = 32;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            case TYPES ::CHAR:
+            case TYPES ::BOOLEAN:
+            {
+                offset += 01;
+                temp_bitsmap[itr] = 1;
+                temp_fieldsMap[itr] = fields[itr];
+                break;
+            }
+            // rest of the cases are pendig to be handled
+            default:
+            {
+                err_lck = true;
+                status = STATUS ::SCHEMA_TYPER_ERROR;
+                cout << "\ninvalid datatype" << endl;
+                return this->status;
+                break;
+            }
+            }
+        }
+        // Loop through and print both arrays
+        for (int i = 0; i < 2; ++i)
+        {
+            cout << temp_fieldsMap[i] << " : " << temp_bitsmap[i] << endl;
+        }
+
+        auto createMasterConfig = [&temp_bitsmap, &temp_fieldsMap, this]()
+        {
+            string path = "D:/C++ projects/Assemblage/" + db_name + "/m-config.bin";
+            ofstream config(path, ios::binary);
+            if (config.is_open())
+            {
+
+                int size_array = sizeof(temp_bitsmap) / 4;                               // both have same size guarranted
+                config.write(reinterpret_cast<char *>(&size_array), sizeof(size_array)); // index length
+                config.write(reinterpret_cast<char *>(temp_bitsmap), sizeof(temp_bitsmap));
+
+                // Write string array properly (Length + Characters)
+                for (int i = 0; i < size_array; ++i)
+                {
+                    int str_len = temp_fieldsMap[i].size();
+                    config.write(reinterpret_cast<char *>(&str_len), sizeof(int)); // Write length
+                    config.write(temp_fieldsMap[i].data(), str_len);               // Write text bytes
+                }
+                config.close();
+                cout << "Array written successfully!" << endl;
+                status = STATUS ::MASTER_CONFIG_CREATED_SUCESSFULLY;
+            }
+            else
+            {
+                status = STATUS ::ERROR_CREATING_MASTERCONFIG;
+                cout << "\n error creating master config" << endl;
+            }
+        };
+        createMasterConfig();
+        return this->status;
+    }
+
+    Assemblage *Delete()
+    {
+        fs::path target_path = db_path /
+                               if (fs::exists(target_path))
+        {
+            if (fs::remove(target_file))
+            {
+                std::cout << "File deleted successfully.\n";
+            }
+            else
+            {
+                std::cout << "Could not delete file.\n";
+            }
+        }
+        else
+        {
+            std::cout << "File does not exist.\n";
+        }
+        return this;
+    }
+};
+int main()
+{
+
+    Assemblage db("STORE", 0);  // 0 will open the database, 1 will create it if doenst exist else error
+    db.clutter("shippings", 0); // 0 will open the clutter , 1 will create it if doesnt exist else error, -1 will close all clutters and point to database only
+    db.remove();                // will remove the full database, but db.clutter()->remove() will delete the specific clutter but its the same effect if clutter() ran before, and db.remove() runs aftrwards
+    db.
+        // STATUS res = db.schema_once({TYPES::INT, TYPES::FLOAT}, {"age", "alive"}); // create schema once and forget
+
+        return 0;
+}
+
+
+5th : 
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <array>
+#include <sstream>
+#include <filesystem>
+#include <cstdint>
+#include <variant> // for parse() function as it can accept Node* and Assemblage*
+
+namespace fs = std::filesystem;
+using namespace std;
+using types = variant<string, int, bool, float, char>;
+
+enum class STATUS
+{
+    DB_CREATED,
+    DB_CREATION_FAILED,
+    DB_DONT_EXIST,
+    DB_CORRUPTED,
+    DB_OPENED,
+    DB_ALREADY_EXIST,
+    ERROR_DELETING_DATABASE,
+    DB_DELETED,
+
+    CLUTTER_CREATED,
+    CLUTTER_DONT_EXIST,
+    CLUTTER_CORRUPTED,
+    CLUTTER_CREATION_FAILED,
+    ERROR_CREATING_CLUTTER,
+    ERROR_OPENING_CLUTTER,
+    CLUTTER_OPENED,
+    CLUTTER_ALREADY_EXIST,
+    ERROR_DELETING_CLUTTER,
+    CLUTTER_DELETED,
+
+    NODE_CREATED,
+    NODE_DOESNT_EXIST,
+    NODE_CORRUPTED,
+    NODE_CREATION_FAILED,
+
+    TRANSACTION_SUCESS,
+    TRANSACTION_PENDING,
+    TRANSACTION_FAILED_AND_RESTORED,
+
+    SCHEMA_TYPE_ERROR,
+    SCHEMA_MISSING,
+    SCHEMA_MISMATCHED,
+    SCHEMA_FIELDS_MISMATCH,
+
+    CONFIG_NOT_FOUND,
+    CONFIG_CORRUPTED,
+    CONFIG_BLOATED,
+    ERROR_CREATING_MASTERCONFIG,
+    CONFIG_CREATED_SUCESSFULLY,
+    RECORDS_OPENED,
+    ERROR_OPENING_CONFIG,
+    MASTER_CONFIG_OPENED,
+    RECORDS_DONT_EXIST,
+
+    MOVED_TO_DB, // using '/' as clutter_name
+
+    INVALID_SYNTAX,
+    HYPOTHETICAL, // exception for uncaught error
+
+    // temp errors
+    SCHEMA_ALREADY_CREATED,
+    SCHEMA_CORRUPTED
+
+};
+
+// future would have dates and string
+enum class TYPES
+{
+    INT,
+    INT_REQ,
+    FLOAT,
+    FLOAT_REQ,
+    BOOLEAN,
+    BOOLEAN_REQ,
+    CHAR,
+    CHAR_REQ,
+
+    COUNTER, //(counter is auto incremented index)
+
+    INT_INDEX,
+    FLOAT_INDEX, // indexes are required by default and boolean and char cant be indexes)
+
+    /*CONDITIONS*/
+    TRUE,
+    FALSE, // or 0 / 1
+    GREATER_THAN,
+    LESS_THAN,
+    GREATER_THAN_EQUALTO,
+    LESS_THAN_EQUALTO,
+    EQUALTO,
+    NOT_EQUALTO // EQUALTO = 1, NOT_EQUALTO = 0
+};
+
+class Node
+{
+}; // forward declaration
+class Assemblage; // forward declaration
+
+using dualPointor = variant<Assemblage *, Node *>;
+
+struct s_map{
+    string key; 
+    int value;
+};
+
+class Assemblage
+{
+private:
+    fs::path parentDir = "D:/C++ projects/ASSEMBLAGE";
+    fs::path db_path;
+    uint16_t offset;
+    string clutter_name = "/"; // collection
+    string db_name;
+    unordered_map<string, int> schema;
+    STATUS status; // keeps track of currrent status of any function run in DB
+    bool err_lck = false;
+
+    // temporary datartypes
+
+public:
+    Assemblage(const string &dbName, int action) : db_name(dbName), db_path(parentDir / dbName)
+    {
+        if (err_lck)
+        {
+            cout << "---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------" << endl;
+            return;
+        }
+
+        if (action == 1)
+        {
+            // check-1 : check if clutter already exist
+            for (const auto &entry : fs::directory_iterator("D:/C++ projects/ASSEMBLAGE/"))
+            {
+                if (entry.path().filename().string() == db_name)
+                {
+                    err_lck = true;
+                    status = STATUS::DB_ALREADY_EXIST;
+                    cout << "DATABASE ALREADY EXIST!" << endl;
+                    return;
+                }
+            }
+            fs::create_directories(db_path);
+            cout << "database created" << endl;
+        }
+        else if (action == 0)
+        { // just open it
+
+            if (fs::exists(db_path) && fs::is_directory(db_path))
+            {
+                status = STATUS ::DB_OPENED;
+                cout << "database opened" << endl;
+            }
+            else
+            {
+                err_lck = true;
+                status = STATUS ::DB_DONT_EXIST;
+                cout << "DATABASE DONT EXIST!" << endl;
+            }
+            // this->db_name = "";
+        }
+    }
+
+    Assemblage *clutter(const string clutter_name, int action)
+    {
+        if (err_lck)
+        {
+            cout << "---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------" << endl;
+            return this;
+        }
+
+        if (clutter_name == "/")
+        {
+            this->clutter_name = "/";
+            status = STATUS ::MOVED_TO_DB;
+            cout << "moved to database" << endl;
+            return this;
+        }
+
+        if (action == 1 && clutter_name != "/") // '/' cant be cluter name because its reserved for going bacl to database parent directory
+        {
+            // check-1 : check if clutter already exist
+            fs::path db_path = fs::path("D:/C++ projects/ASSEMBLAGE") / db_name;
+            cout << db_path << endl;
+            for (const auto &entry : fs::directory_iterator(db_path))
+            {
+                if (entry.path().filename().string() == clutter_name)
+                {
+                    err_lck = true;
+                    status = STATUS::CLUTTER_ALREADY_EXIST;
+                    cout << "CLUTTER ALREADY EXIST" << endl;
+                    return this;
+                }
+            }
+
+            fs::create_directory("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name);
+            ofstream records("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/records.bin", ios::binary);
+            ofstream config("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin", ios::binary);
+            if (records.is_open() && config.is_open())
+            {
+                int header = 0; // 0 means its brand new, and elligebale for schema creation
+                config.write(reinterpret_cast<const char *>(&header), sizeof(int));
+
+                status = STATUS ::CLUTTER_CREATED;
+                cout << "clutter created in config :" << header << endl;
+                config.close();
+                int headeri;
+                cout << "\nreading header as double check\n"
+                     << endl;
+                ifstream configi("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin", ios::binary);
+                configi.read(reinterpret_cast<char *>(&headeri), sizeof(int));
+                cout << "header read : " << headeri << endl;
+
+                records.close();
+            }
+            else
+            {
+                status = STATUS ::ERROR_CREATING_CLUTTER;
+                cout << "error creating clutter";
+                err_lck = true; // error lock prevents further querry
+            }
+
+            return this;
+        }
+
+        else if (action == 0)
+        {
+
+            fs::path db_path = fs::path("D:/C++ projects/ASSEMBLAGE") / db_name;
+            for (const auto &entry : fs::directory_iterator(db_path))
+            {
+
+                if (entry.is_directory() && entry.path().filename().string() == clutter_name)
+                {
+                    this->clutter_name = clutter_name;
+                    status = STATUS ::CLUTTER_OPENED;
+                    cout << "CLUTTER_OPENED" << endl;
+
+                    fs::path config_path = db_path / clutter_name / "config.bin";
+                    fs::path records_path = db_path / clutter_name / "records.bin";
+
+                    if (fs::exists(records_path) && fs::is_regular_file(records_path))
+                    {
+                        status = STATUS ::RECORDS_OPENED;
+                        cout << "records opened" << endl;
+
+                        if (!fs::exists(config_path) || !fs::is_regular_file(config_path))
+                        {
+                            err_lck = true;
+                            status = STATUS ::CONFIG_NOT_FOUND;
+                            cout << "CONGIF_NOT_FOUND" << endl;
+                        }
+                        int size_array;
+
+                        ifstream config("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin", ios::binary);
+                        cout << "D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin" << endl;
+                        if (!config.is_open())
+                        {
+                            err_lck = true;
+                            status = STATUS ::ERROR_OPENING_CONFIG;
+                            cout << "ERROR OPENING COMFIG!" << endl;
+                            return this;
+                        }
+
+                        int header, size_of_bitsmap, size_of_fields;
+                        config.read(reinterpret_cast<char *>(&header), sizeof(int));
+                        if (header == 0) // bug
+                        {
+                            err_lck = false; // a warning
+                            status = STATUS ::SCHEMA_MISSING;
+                            cout << "SCHEMA MISSING!" << endl;
+                            // return this;
+                        }
+                        if (header != 0 && header != 1)
+                        {
+                            err_lck = true; // could be warning
+                            status = STATUS ::SCHEMA_CORRUPTED;
+                            cout << "SCHEMA CORRUPTED!" << endl;
+                            return this;
+                        }
+                        if (header == 1)
+                        {
+                            // pass;
+                            cout << "schema opened" << endl;
+                        }
+                        else
+                        {
+                            //  err_lck = true; // could be warning
+                            status = STATUS ::SCHEMA_CORRUPTED;
+                            cout << "SCHEMA CORRUPTED!" << endl;
+                            return this;
+                        }
+
+                        config.read(reinterpret_cast<char *>(&size_of_bitsmap), sizeof(int));
+                        config.read(reinterpret_cast<char *>(&size_of_fields), sizeof(int));
+
+                        int bitsmap[size_of_bitsmap];
+                        config.read(reinterpret_cast<char *>(bitsmap), sizeof(int) * size_of_bitsmap);
+                        char fields[size_of_fields];
+                        config.read(reinterpret_cast<char *>(fields), size_of_fields);
+
+                        config.close();
+
+                        // cout<<"---printing config---"<<endl;
+                        // for(char c : fields){
+                        //     if(c == '\0') cout<<" ";
+                        //     cout<<c;
+                        // }
+                        //  cout<<endl;
+                        string field;
+                        int counter = 0;
+                        for (int i = 0; i < sizeof(fields); i++)
+                        {
+                            if (fields[i] == '\0')
+                            {
+                                schema.insert({field, bitsmap[counter++]});
+                                field = "";
+                                continue;
+                            }
+                            field += fields[i];
+                        }
+
+                        cout << "----Writing schema----" << endl;
+                        for (auto [key, value] : schema)
+                        {
+                            cout << key << " : " << value << endl;
+                        }
+                    }
+                    else
+                    {
+                        err_lck = true;
+                        status = STATUS ::RECORDS_DONT_EXIST;
+                        cout << "RECORDS DONT EXIST!" << endl;
+                    }
+
+                    return this;
+                }
+            }
+            err_lck = true;
+            status = STATUS ::CLUTTER_DONT_EXIST;
+            cout << "CLUTTER_DONT_EXIST!" << endl;
+        }
+        return this;
+    };
+
+    static void parse(dualPointor ptr, uint8_t action = 0)
+    { // action defines which level of complexity/detail you want in response, later we will be using enum for ease
+        if (holds_alternative<Assemblage *>(ptr))
+        {
+        }
+        else if (holds_alternative<Node *>(ptr))
+        {
+        }
+    }
+
+    Assemblage *schema_once(const vector<TYPES> &fieldTypes, const vector<string> &fields)
+    {
+
+        if (err_lck)
+        {
+            cout << "---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------" << endl;
+            return this;
+        }
+
+        if (fieldTypes.size() != fields.size())
+        {
+            err_lck = true;
+            this->status = STATUS::SCHEMA_MISMATCHED;
+            cout << "SCHEMA MISMATCHED!" << endl;
+            return this;
+        }
+
+        int header = 0;
+        ifstream config("D:/C++ projects/ASSEMBLAGE/" + db_name + "/" + clutter_name + "/config.bin");
+        config.seekg(0, std::ios::beg);
+        config.read(reinterpret_cast<char *>(&header), sizeof(int));
+        config.close();
+        if (header != 0)
+        {
+            err_lck = true;
+            status = STATUS ::SCHEMA_CORRUPTED;
+            cout << "SCHEMA CORRUPTED (header is non zero)!" << header << endl;
+            return this;
+        }
+
+        vector<char> temp_fields;
+        for (const string &word : fields)
+        {
+            for (const char &letter : word)
+            {
+                temp_fields.push_back(letter);
+            }
+            temp_fields.push_back('\0'); // separator for words (C style legacy practice)
+        }
+
+        for (char letter : temp_fields)
+        {
+            if (letter == '\0')
+                cout << " ";
+            cout << letter;
+        }
+        cout << endl;
+
+        int temp_bitsmap[fieldTypes.size()];
+
+        for (int itr = 0; itr < fieldTypes.size(); itr++)
+        {
+            switch (fieldTypes[itr])
+            {
+            case TYPES ::INT:
+            {                 // two wayas to store string, useing combined word (int+word) and mnaking array of characters
+                offset += 04; // for int
+                temp_bitsmap[itr] = 4;
+
+                break;
+            }
+            case TYPES ::FLOAT:
+            {
+                offset += 32; // for float
+                temp_bitsmap[itr] = 32;
+
+                break;
+            }
+            case TYPES ::BOOLEAN:
+            {
+                offset += 02; // 1 bit padding (qualifier) for char
+                temp_bitsmap[itr] = 2;
+
+                break;
+            }
+            case TYPES ::CHAR:
+            {
+                offset += 01; // for char
+                temp_bitsmap[itr] = 1;
+                break;
+            }
+            // rest of the cases are pendig to be handled
+            default:
+            {
+                err_lck = true;
+                status = STATUS ::SCHEMA_TYPE_ERROR;
+                cout << "\ninvalid datatype" << endl;
+                return this;
+                break;
+            }
+            }
+        }
+
+        int size_of_bitsmap = sizeof(temp_bitsmap) / 4;
+        int size_of_fields = temp_fields.size();
+
+        fs::path path = db_path / clutter_name / "config.bin";
+        ofstream configo(path, ios::binary);
+        if (configo.is_open())
+        {
+
+            int header = 1;
+            configo.write(reinterpret_cast<const char *>(&header), sizeof(int));
+            configo.write(reinterpret_cast<const char *>(&size_of_bitsmap), sizeof(int));
+            configo.write(reinterpret_cast<const char *>(&size_of_fields), sizeof(int));
+            configo.write(reinterpret_cast<char *>(temp_bitsmap), sizeof(temp_bitsmap)); // index length
+            configo.write(reinterpret_cast<char *>(temp_fields.data()), temp_fields.size());
+
+            configo.close();
+            cout << "config created sucessfully" << endl;
+            status = STATUS ::CONFIG_CREATED_SUCESSFULLY;
+        }
+        else
+        {
+            status = STATUS ::ERROR_CREATING_MASTERCONFIG;
+            cout << "\n error creating master config" << endl;
+        }
+
+        return this;
+    }
+
+    Assemblage *remove()
+    {
+        if (err_lck)
+        {
+            cout << "---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------" << endl;
+            return this;
+        }
+
+        if (clutter_name == "/")
+        {
+            if (fs::exists(db_path))
+            {
+                if (fs::remove_all(db_path)) // indirect bool , but it returns no of directories removed
+                {
+                    status = STATUS ::DB_DELETED;
+                    cout << "database deleted" << endl;
+                }
+                else
+                { // it could be a warning
+                    err_lck = true;
+                    status = STATUS ::ERROR_DELETING_DATABASE;
+                }
+            }
+            else
+            { // could be a warning
+                err_lck = true;
+                status = STATUS ::DB_DONT_EXIST;
+                cout << "DATABASE DONT EXIST TO BE DELETED" << endl;
+            }
+            return this;
+        }
+
+        fs::path target_path = db_path / clutter_name;
+        if (fs::exists(target_path))
+        {
+            if (fs::remove_all(target_path))
+            {
+                status = STATUS ::CLUTTER_DELETED;
+                std::cout << "clutter deleted" << endl;
+            }
+            else
+            {
+                err_lck = true; // could be a warning
+                status = STATUS ::ERROR_DELETING_CLUTTER;
+                cout << "ERROR_DELETING_CLUTTER" << endl;
+            }
+        }
+        else
+        {
+            err_lck = true; // could be warning
+            status = STATUS ::CLUTTER_DONT_EXIST;
+            cout << "CLUTTER DONT EXIST TO BE DELETED";
+        }
+        return this;
+    }
+
+    Assemblage *create(const std::vector<std::string> &fields, const std::vector<std::vector<std::string>> &insertions)
+    {
+        if (err_lck)
+        {
+            cout << "---------------------------------------------------------\npausing further execution ---- ERROR_LOCK ---- error detected\n---------------------------------------------------------" << endl;
+            return this;
+        }
+
+        unordered_map<string, types> temp_record;
+        unordered_map<string, types> temp_record_sorted;
+        int i = 0, j = 0;
+        for (const auto &insertion : insertions)
+        {
+            j = 0;
+            //  cout<<insertion.size()<<endl;
+            for (j = 0; j < insertion.size(); j++)
+            {
+
+                string value = insertion[j];
+                auto it = schema.find(fields[j]);
+                cout << it->second << endl;
+                switch (it->second)
+                {
+                case 1:
+                {
+                    try
+                    {
+                        if (value.size() != 1)
+                        {
+                            err_lck = true;
+                            status = STATUS ::SCHEMA_TYPE_ERROR;
+                            //    return this;
+                        }
+                        char ch = value[0];
+                     //   cout << "character : " << ch << endl;
+                        temp_record.insert({it->first, ch});
+                    }
+                    catch (const exception &e)
+                    {
+                        err_lck = true;
+                        status = STATUS ::SCHEMA_TYPE_ERROR;
+                        cout << "error in character" << endl;
+                        //    return this;
+                    }
+                    break;
+                }
+                case 2:
+                {
+
+                    try
+                    {
+                        if (value != "0" && value != "1")
+                        {
+                            err_lck = true;
+                            status = STATUS ::SCHEMA_TYPE_ERROR;
+                          //  cout << "error in bool" << endl;
+                            //   return this;
+                        }
+
+                        bool bo = stoi(value);
+                      //  cout << "boolean : " << bo << endl;
+                        temp_record.insert({it->first, bo});
+                    }
+                    catch (const exception &e)
+                    {
+                        err_lck = true;
+                        status = STATUS ::SCHEMA_TYPE_ERROR;
+                        //  return this;
+                    }
+                    break;
+                }
+                case 4:
+                {
+                    try
+                    {
+                        int in = stoi(value);
+                       // cout << "int : " << in << endl;
+                        temp_record.insert({it->first, in});
+                    }
+                    catch (const std::exception &e)
+                    {
+                        err_lck = true;
+                        status = STATUS ::SCHEMA_TYPE_ERROR;
+                        cout << "error in integer" << endl;
+                        //   return this;
+                    }
+                    break;
+                }
+                case 32:
+                {
+                    try
+                    {
+                        float fl = stof(value);
+                       // cout << "float : " << fl << endl;
+                        temp_record.insert({it->first, fl});
+                    }
+                    catch (const exception &e)
+                    {
+                        err_lck = true;
+                        status = STATUS ::SCHEMA_TYPE_ERROR;
+                        //  return this;
+                        cout << "error in float" << endl;
+                    }
+                    break;
+                }
+                default:
+                {
+                    err_lck = true;
+                    status = STATUS::SCHEMA_TYPE_ERROR;
+                    cout << "default executes" << endl;
+                    // return this;
+                    break;
+                }
+                }
+            }
+
+            for(const auto& [key, value] : schema){
+               temp_record_sorted[key] = temp_record.at(key);
+            }
+
+            std::cout << "\n----printing temp_record----\n"
+                      << std::endl;
+
+            for (const auto &[key, value] : temp_record)
+            {
+                std::cout << key << " : ";
+
+                if (std::holds_alternative<int>(value))
+                {
+                    std::cout << std::get<int>(value);
+                }
+                else if (std::holds_alternative<std::string>(value))
+                {
+                    std::cout << std::get<std::string>(value);
+                }
+                else if (std::holds_alternative<bool>(value))
+                {
+                    std::cout << (std::get<bool>(value) ? "true" : "false");
+                }
+                else if (std::holds_alternative<float>(value))
+                {
+                    std::cout << std::get<float>(value);
+                }
+                else if (std::holds_alternative<char>(value))
+                {
+                    std::cout << std::get<char>(value);
+                }
+
+                std::cout << std::endl;
+            }
+        }
+        return this;
+    }
+};
+int main()
+{
+
+    Assemblage db("STORE", 0); // 0 will open the database, 1 will create it if doenst exist else error
+    db.clutter("products", 0); // 0 will open the clutter , 1 will create it if doesnt exist else error, -1 will close all clutters and point to database only
+                               // will remove the full database, but db.clutter()->remove() will delete the specific clutter but its the same effect if clutter() ran before, and db.remove() runs aftrwards
+                               // db.clutter("/", 0)->remove();
+                               // db.schema_once({TYPES::INT, TYPES::FLOAT, TYPES::BOOLEAN}, {"price", "weight", "inStock"}); // create schema once and forget
+
+    db.create({"price", "inStock", "weight"}, {{"100", "1", "1.57"}});
+    return 0;
+}
