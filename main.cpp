@@ -12,6 +12,7 @@
 namespace fs = std::filesystem;
 using namespace std;
 using types = variant<string, int, bool, float, char>;
+constexpr size_t chunk_size = 1 * 1024;
 
 enum class STATUS
 {
@@ -553,6 +554,7 @@ public:
 
         vector<uint8_t> offset_buffer;
         fs::path interceptor_path = db_path / clutter_name / "logs/interceptor.bin";
+        fs::path records_path = db_path / clutter_name / "records.bin";
         ofstream interceptor(interceptor_path, ios::binary | ios::app);
 
         if (interceptor.is_open())
@@ -564,17 +566,36 @@ public:
             cout << "interceptor not found" << endl;
         }
 
+        // safety function to resolve conflict when error locked
+        auto resolveConflict = [&]()
+        {
+            return true;
+        };
+
         unordered_map<string, types> temp_record;
         vector<variant<int, float, bool, char>> temp_record_sorted;
-
+        streamsize interceptr_size = 0;
         int i = 0, j = 0;
         for (const auto &insertion : insertions)
         {
-            j = 0;
+             temp_record.clear();
+            if (err_lck && interceptr_size > 0)
+            { // truncate the interceptor file
+                interceptor.close();
+                fs::resize_file(interceptor_path, 0);
+            }
+
+            if (insertion.size() != schema.size())
+            {
+                err_lck = true;
+                status = STATUS::SCHEMA_FIELDS_MISMATCH;
+                cout << "DCHEMA FIELD MISMATCH(in create securty check-1)" << endl;
+            }
+
             //  cout<<insertion.size()<<endl;
             for (j = 0; j < insertion.size(); j++)
             {
-
+                
                 string value = insertion[j];
 
                 // 1. Use 'auto' for the lambda type
@@ -737,13 +758,13 @@ public:
                 {
                     cout << "mismatched : " << val << endl;
                 }
-
             }
 
-            
-                interceptor.write(
-                    reinterpret_cast<const char *>(offset_buffer.data()),
-                    offset_buffer.size());
+            interceptor.write(
+                reinterpret_cast<const char *>(offset_buffer.data()),
+                offset_buffer.size());
+
+            interceptr_size = interceptor.tellp();
             // int i = 0;
             // for (const auto &field : schema)
             // {
@@ -800,6 +821,25 @@ public:
                 std::cout << std::endl;
             }
         }
+        interceptor.close();
+
+        ifstream interceptorr(interceptor_path, ios::binary);
+        ofstream records(records_path, ios::binary | ios::app);
+        vector<char> chunk(chunk_size);
+        while (true)
+        {
+            interceptorr.read(chunk.data(), chunk_size);
+            if (interceptorr.gcount() > 0)
+            {
+                records.write(chunk.data(), interceptorr.gcount());
+                continue;
+            }
+
+            interceptorr.close();
+            fs::resize_file(interceptor_path, 0);
+            break;
+        }
+
         return this;
     }
 };
@@ -812,6 +852,6 @@ int main()
                                // db.clutter("/", 0)->remove();
                                // db.schema_once({TYPES::INT, TYPES::FLOAT, TYPES::BOOLEAN}, {"price", "weight", "inStock"}); // create schema once and forget
 
-    db.create({"price", "inStock", "weight"}, {{"100", "1", "1.57"}});
+    db.create({"inStock", "price", "weight"}, {{"0", "1350", "0.99"}, {"0", "4303", "12.4"}, {"1", "2000", "3.5"}});
     return 0;
 }
