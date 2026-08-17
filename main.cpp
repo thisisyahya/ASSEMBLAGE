@@ -13,7 +13,7 @@ namespace fs = std::filesystem;
 using namespace std;
 using types = variant<string, int, bool, float, char>;
 constexpr size_t chunk_size = 1 * 1024;
-
+int debug_count = 0;
 enum class STATUS
 {
     DB_CREATED,
@@ -576,6 +576,7 @@ public:
         vector<variant<int, float, bool, char>> temp_record_sorted;
         streamsize interceptr_size = 0;
         int i = 0, j = 0;
+        cout<<"insertions size : "<<insertions.size()<<endl;
         for (const auto &insertion : insertions)
         {
              temp_record.clear();
@@ -593,6 +594,7 @@ public:
             }
 
             //  cout<<insertion.size()<<endl;
+            temp_record.clear();
             for (j = 0; j < insertion.size(); j++)
             {
                 
@@ -716,8 +718,9 @@ public:
                 }
             }
 
-            cout << "\n----Printing sorted_records----\n"
-                 << endl;
+            cout << "\n----Printing sorted_records---- : "<<schema.size()<<"\n";
+            temp_record_sorted.clear();
+            offset_buffer.clear();
             for (int i = 0; i < schema.size(); i++)
             {
                 string val = schema[i].key;
@@ -758,8 +761,12 @@ public:
                 {
                     cout << "mismatched : " << val << endl;
                 }
+
+                   cout<<"-----------------------\nwriting : "<<debug_count <<endl;
+        debug_count++;
             }
 
+          
             interceptor.write(
                 reinterpret_cast<const char *>(offset_buffer.data()),
                 offset_buffer.size());
@@ -790,42 +797,43 @@ public:
             //     i++;
             // }
 
-            std::cout << "\n----printing temp_record----\n"
-                      << std::endl;
+            // std::cout << "\n----printing temp_record----\n"
+            //           << std::endl;
 
-            for (const auto &[key, value] : temp_record)
-            {
-                std::cout << key << " : ";
+            // for (const auto &[key, value] : temp_record)
+            // {
+            //     std::cout << key << " : ";
 
-                if (std::holds_alternative<int>(value))
-                {
-                    std::cout << std::get<int>(value);
-                }
-                else if (std::holds_alternative<std::string>(value))
-                {
-                    std::cout << std::get<std::string>(value);
-                }
-                else if (std::holds_alternative<bool>(value))
-                {
-                    std::cout << (std::get<bool>(value) ? "true" : "false");
-                }
-                else if (std::holds_alternative<float>(value))
-                {
-                    std::cout << std::get<float>(value);
-                }
-                else if (std::holds_alternative<char>(value))
-                {
-                    std::cout << std::get<char>(value);
-                }
+            //     if (std::holds_alternative<int>(value))
+            //     {
+            //         std::cout << std::get<int>(value);
+            //     }
+            //     else if (std::holds_alternative<std::string>(value))
+            //     {
+            //         std::cout << std::get<std::string>(value);
+            //     }
+            //     else if (std::holds_alternative<bool>(value))
+            //     {
+            //         std::cout << (std::get<bool>(value) ? "true" : "false");
+            //     }
+            //     else if (std::holds_alternative<float>(value))
+            //     {
+            //         std::cout << std::get<float>(value);
+            //     }
+            //     else if (std::holds_alternative<char>(value))
+            //     {
+            //         std::cout << std::get<char>(value);
+            //     }
 
-                std::cout << std::endl;
-            }
+            //     std::cout << std::endl;
+            // }
         }
         interceptor.close();
 
         ifstream interceptorr(interceptor_path, ios::binary);
         ofstream records(records_path, ios::binary | ios::app);
         vector<char> chunk(chunk_size);
+       
         while (true)
         {
             interceptorr.read(chunk.data(), chunk_size);
@@ -851,7 +859,5 @@ int main()
                                // will remove the full database, but db.clutter()->remove() will delete the specific clutter but its the same effect if clutter() ran before, and db.remove() runs aftrwards
                                // db.clutter("/", 0)->remove();
                                // db.schema_once({TYPES::INT, TYPES::FLOAT, TYPES::BOOLEAN}, {"price", "weight", "inStock"}); // create schema once and forget
-
-    db.create({"inStock", "price", "weight"}, {{"0", "1350", "0.99"}, {"0", "4303", "12.4"}, {"1", "2000", "3.5"}});
-    return 0;
+     db.create({"inStock", "price", "weight"}, {{"1", "1000", "345.67"}});
 }
