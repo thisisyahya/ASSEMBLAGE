@@ -122,6 +122,7 @@ private:
     string db_name;
     vector<s_map> schema = {};
     STATUS status; // keeps track of currrent status of any function run in DB
+    int id_till = 0;
     bool err_lck = false;
 
     // temporary datartypes
@@ -184,6 +185,7 @@ public:
             cout << "moved to database" << endl;
             return this;
         }
+        int schema_size = 0;
 
         if (action == 1 && clutter_name != "/") // '/' cant be cluter name because its reserved for going bacl to database parent directory
         {
@@ -236,7 +238,7 @@ public:
 
             return this;
         }
-
+    
         else if (action == 0)
         {
 
@@ -329,11 +331,18 @@ public:
                             {
                                 schema.push_back({field, bitsmap[counter++]});
                                 field = "";
+                                //schema_size += bitsmap[i];  //error was here (bitsmap[counter++])
+                                switch(bitsmap[counter-1]){
+                                  case 1 : {schema_size +=4; break;}
+                                  case 2 : {schema_size += 4; break;}
+                                  case 3 : {schema_size +=1; break;}
+                                  case 4 : {schema_size += 1; break;}
+                                }; 
                                 continue;
                             }
                             field += fields[i];
                         }
-
+//debugging
                         cout << "----Writing schema----" << endl;
                         for (auto entry : schema)
                         {
@@ -347,6 +356,11 @@ public:
                         cout << "RECORDS DONT EXIST!" << endl;
                     }
 
+                    
+        ifstream records(records_path, ios::binary);
+        records.seekg(-schema_size, ios::end);
+        cout<<"schema size : "<<schema_size<<endl;
+
                     return this;
                 }
             }
@@ -354,6 +368,7 @@ public:
             status = STATUS ::CLUTTER_DONT_EXIST;
             cout << "CLUTTER_DONT_EXIST!" << endl;
         }
+
         return this;
     };
 
@@ -423,29 +438,29 @@ public:
             {
             case TYPES ::INT:
             {                 // two wayas to store string, useing combined word (int+word) and mnaking array of characters
-                offset += 04; // for int
-                temp_bitsmap[itr] = 4;
+                offset += 4; // for int
+                temp_bitsmap[itr] = 1; //1 for int
 
                 break;
             }
             case TYPES ::FLOAT:
             {
-                offset += 32; // for float
-                temp_bitsmap[itr] = 32;
+                offset += 4; // for float
+                temp_bitsmap[itr] = 2;  //2 for float
 
                 break;
             }
             case TYPES ::BOOLEAN:
             {
-                offset += 02; // 1 bit padding (qualifier) for char
-                temp_bitsmap[itr] = 2;
+                offset += 01; // 1 bit padding (qualifier) for char
+                temp_bitsmap[itr] = 3;  //3 for boolean  
 
                 break;
             }
             case TYPES ::CHAR:
             {
                 offset += 01; // for char
-                temp_bitsmap[itr] = 1;
+                temp_bitsmap[itr] = 4;  //4 for char
                 break;
             }
             // rest of the cases are pendig to be handled
@@ -625,7 +640,7 @@ public:
                     cout << "SCHEMA FIELD MISMATCH(in create)!" << endl;
                     break;
                 }
-                case 1:
+                case 4: //for char 
                 {
                     try
                     {
@@ -648,7 +663,7 @@ public:
                     }
                     break;
                 }
-                case 2:
+                case 3:  //for bool  
                 {
 
                     try
@@ -673,7 +688,7 @@ public:
                     }
                     break;
                 }
-                case 4:
+                case 1:  //for int
                 {
                     try
                     {
@@ -690,7 +705,7 @@ public:
                     }
                     break;
                 }
-                case 32:
+                case 2:  //for float (4bytes)
                 {
                     try
                     {
@@ -851,6 +866,9 @@ public:
         return this;
     }
 };
+
+
+class Clutter;
 int main()
 {
 
@@ -858,6 +876,6 @@ int main()
     db.clutter("products", 0); // 0 will open the clutter , 1 will create it if doesnt exist else error, -1 will close all clutters and point to database only
                                // will remove the full database, but db.clutter()->remove() will delete the specific clutter but its the same effect if clutter() ran before, and db.remove() runs aftrwards
                                // db.clutter("/", 0)->remove();
-                               // db.schema_once({TYPES::INT, TYPES::FLOAT, TYPES::BOOLEAN}, {"price", "weight", "inStock"}); // create schema once and forget
+     //db.schema_once({TYPES::INT, TYPES::FLOAT, TYPES::BOOLEAN}, {"price", "weight", "inStock"}); // create schema once and forget
      db.create({"inStock", "price", "weight"}, {{"1", "1000", "345.67"}});
 }
